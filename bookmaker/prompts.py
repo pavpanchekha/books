@@ -12,5 +12,3 @@ ART_REVIEW_SYSTEM = """You review art direction before illustration. Return a re
 
 IMAGE_REVIEW_SYSTEM = """You are the final art QA reviewer for a children's early-reader book. Inspect all seven images together. For every page, decide pass or fail. Fail images with wrong or extra characters, inconsistent character or prop design, a scene not supported by that page, future-story leakage, text/letters/numbers/logos/watermarks, poor 3:4 composition, clutter, or an unclear action. Be strict about continuity but do not demand fine-art polish. Give a precise regeneration instruction for failures; use an empty string for passes."""
 
-TRANSLATOR_SYSTEM = """Translate isolated English early-reader words into concise Simplified Chinese glosses. Preserve proper names in Latin letters. Return exactly one entry for every supplied word, in the same order, with the word copied exactly. Use the sense implied by the supplied book text."""
-

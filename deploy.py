@@ -31,7 +31,7 @@ def main():
     # Prepend new books in local catalog order. Existing books retain recency.
     for name in reversed([name for name in selected if name not in published]):
         update_index(root, name, local_filenames=set(selected))
-    for name in selected:
+    for name in selected or published[:1]:
         update_index(root, name, local_filenames=set(selected))
     command = [sys.executable, 'optimize_art.py']
     if args.slug:

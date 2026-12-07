@@ -33,11 +33,10 @@ def parser() -> argparse.ArgumentParser:
         ("visuals", "create and review the visual bible and scenes"),
         ("images", "generate missing illustrations"),
         ("review", "review all illustrations and repair failed pages"),
-        ("translate", "translate every visible word"),
     ]:
         command = sub.add_parser(name, help=help_text)
         command.add_argument("slug")
-        if name in {"visuals", "images", "translate"}:
+        if name in {"visuals", "images"}:
             command.add_argument("--force", action="store_true")
 
     build = sub.add_parser("build", help="render HTML and update the index")
@@ -55,7 +54,7 @@ def main(argv: list[str] | None = None) -> None:
     try:
         root = args.root.resolve()
         slug = slugify(args.slug)
-        api_commands = {"run", "write", "visuals", "images", "review", "translate"}
+        api_commands = {"run", "write", "visuals", "images", "review"}
         if args.command in api_commands:
             require_api_key()
         pipeline = Pipeline(root)
@@ -78,9 +77,6 @@ def main(argv: list[str] | None = None) -> None:
             if failed:
                 print(f"bookmaker: image QA still fails pages {failed}", file=sys.stderr)
                 raise SystemExit(1)
-        elif args.command == "translate":
-            result = pipeline.translate(slug=slug, force=args.force)
-            print(result.model_dump_json(indent=2))
         elif args.command == "build":
             output = pipeline.build(slug=slug, allow_review_failures=args.allow_review_failures)
             print(output)

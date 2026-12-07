@@ -24,6 +24,11 @@ Adding or editing a book and updating its catalog entry therefore leaves
 server and does not commit or push anything to GitHub. Never force-add the
 ignored library or credentials.
 
+The curated greatest hits and the reason for each selection live in
+`bookmaker/greatest-hits.json`, keyed by book filename. Catalog regeneration
+uses this tracked list to restore stars and the “Greatest hits only” filter;
+filtering never changes recency or the vocabulary comparisons.
+
 ## Local setup
 
 Install `uv` and `cwebp` (`brew install webp`), then run `uv sync`.

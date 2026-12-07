@@ -26,7 +26,6 @@ uv run bookmaker write space-cats "Nicholas meets kind cats in a tiny moon town"
 uv run bookmaker visuals space-cats
 uv run bookmaker images space-cats
 uv run bookmaker review space-cats
-uv run bookmaker translate space-cats
 uv run bookmaker build space-cats --deploy
 ```
 
@@ -41,7 +40,6 @@ This is useful when you want to edit `story.json` or `visual.json` by hand betwe
 - `art-review-notes.json`: art-direction review notes
 - `prompts.md`: exact reproducible image prompts
 - `image-review.json`: latest seven-page QA report
-- `translations.json`: word-by-word Simplified Chinese map
 
 Run tests with `uv run pytest`.
 

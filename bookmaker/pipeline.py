@@ -15,8 +15,6 @@ from .models import (
     BookDraft,
     EditorialReview,
     ImageReviewReport,
-    Translation,
-    TranslationSet,
     VisualPlan,
 )
 from .prompts import (
@@ -25,7 +23,6 @@ from .prompts import (
     EDITOR_SYSTEM,
     IMAGE_REVIEW_SYSTEM,
     STYLE_PROMPT,
-    TRANSLATOR_SYSTEM,
     WRITER_RULES,
     WRITER_SYSTEM,
 )
@@ -36,7 +33,6 @@ from .repository import (
     unique_casefolded,
     update_index,
     visible_words,
-    words,
 )
 
 T = TypeVar("T", bound=BaseModel)
@@ -161,7 +157,6 @@ class Pipeline:
             "art-review-notes.json",
             "prompts.md",
             "image-review.json",
-            "translations.json",
         ]:
             self._unlink(self._path(slug, name))
         self._unlink(self.art_dir(slug) / "prompts.md")
@@ -173,7 +168,6 @@ class Pipeline:
             for scene in old_visual.scenes:
                 self._unlink(self.art_dir(slug) / scene.filename)
         self._unlink(self._path(slug, "image-review.json"))
-        self._unlink(self._path(slug, "translations.json"))
 
     def _write_prompts(self, slug: str, draft: BookDraft, visual: VisualPlan) -> None:
         sections = [
@@ -297,31 +291,9 @@ class Pipeline:
             report = self.review(slug=slug)
         return report
 
-    def translate(self, *, slug: str, force: bool = False) -> TranslationSet:
-        destination = self._path(slug, "translations.json")
-        if destination.exists() and not force:
-            return self._load(slug, "translations.json", TranslationSet)
-        draft = self._load(slug, "story.json", BookDraft)
-        tokens = unique_casefolded(
-            words(" ".join([draft.title, draft.subtitle, *(page.text for page in draft.pages)]))
-        )
-        result = self.provider.structured(
-            model=self._model("translator"),
-            schema=TranslationSet,
-            system=TRANSLATOR_SYSTEM,
-            user=f"Book context:\n{story_for_prompt(draft)}\n\nWords, in required order:\n" + "\n".join(tokens),
-        )
-        expected = [token.lower() for token in tokens]
-        actual = [item.word.lower() for item in result.translations]
-        if actual != expected:
-            raise RuntimeError("Translator did not return the exact requested word list in order")
-        self._save(slug, "translations.json", result)
-        return result
-
     def build(self, *, slug: str, allow_review_failures: bool = False) -> Path:
         draft = self._load(slug, "story.json", BookDraft)
         visual = self._load(slug, "visual.json", VisualPlan)
-        translations = self._load(slug, "translations.json", TranslationSet)
         report = self._load(slug, "image-review.json", ImageReviewReport)
         failures = [page.page_number for page in report.pages if not page.passed]
         if failures and not allow_review_failures:
@@ -330,7 +302,7 @@ class Pipeline:
             if not (self.art_dir(slug) / scene.filename).exists():
                 raise RuntimeError(f"Missing image {scene.filename}")
         destination = self.root / f"{slug}.html"
-        destination.write_text(render_book(slug=slug, draft=draft, visual=visual, translations=translations))
+        destination.write_text(render_book(slug=slug, draft=draft, visual=visual))
         update_index(self.root, destination.name)
         return destination
 
@@ -342,7 +314,6 @@ class Pipeline:
         failures = [page.page_number for page in report.pages if not page.passed]
         if failures:
             raise RuntimeError(f"Image QA still fails pages {failures} after repair rounds")
-        self.translate(slug=slug, force=force)
         return self.build(slug=slug)
 
 

@@ -21,5 +21,8 @@ dev = ["pytest>=8.0"]
 [tool.setuptools.packages.find]
 include = ["bookmaker*"]
 
+[tool.setuptools.package-data]
+bookmaker = ["greatest-hits.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

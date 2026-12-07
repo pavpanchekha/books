@@ -8,8 +8,6 @@ from bookmaker.models import (
     Palette,
     Scene,
     StoryPage,
-    Translation,
-    TranslationSet,
     VisualPlan,
 )
 from bookmaker.pipeline import Pipeline, validate_story
@@ -54,11 +52,10 @@ def test_visible_words_exclude_subtitle() -> None:
 
 def test_render_round_trip_excludes_subtitle(tmp_path: Path) -> None:
     draft = sample_draft()
-    translations = TranslationSet(
-        translations=[Translation(word=word, chinese="字") for word in dict.fromkeys(words(draft.title + " " + draft.subtitle + " " + " ".join(page.text for page in draft.pages)))]
-    )
     output = tmp_path / "mars.html"
-    output.write_text(render_book(slug="mars", draft=draft, visual=sample_visual(), translations=translations))
+    output.write_text(render_book(slug="mars", draft=draft, visual=sample_visual()))
+    assert 'data-translations' not in output.read_text()
+    assert 'chinese-toggle' not in output.read_text()
     title, stories = parse_book(output)
     assert title == draft.title
     assert stories == [page.text for page in draft.pages]
@@ -90,20 +87,6 @@ def test_build_renders_book_and_updates_index_without_api_key(tmp_path: Path) ->
     art.mkdir(parents=True)
     draft = sample_draft()
     visual = sample_visual()
-    translations = TranslationSet(
-        translations=[
-            Translation(word=word, chinese="字")
-            for word in dict.fromkeys(
-                words(
-                    draft.title
-                    + " "
-                    + draft.subtitle
-                    + " "
-                    + " ".join(page.text for page in draft.pages)
-                )
-            )
-        ]
-    )
     review = ImageReviewReport(
         pages=[
             ImageReview(page_number=number, passed=True, issues=[], regeneration_instruction="")
@@ -112,7 +95,6 @@ def test_build_renders_book_and_updates_index_without_api_key(tmp_path: Path) ->
     )
     (source / "story.json").write_text(draft.model_dump_json())
     (source / "visual.json").write_text(visual.model_dump_json())
-    (source / "translations.json").write_text(translations.model_dump_json())
     (source / "image-review.json").write_text(review.model_dump_json())
     for scene in visual.scenes:
         (art / scene.filename).write_bytes(b"fake png")
@@ -138,7 +120,6 @@ def test_partial_index_preserves_remote_books_and_recency(tmp_path: Path) -> Non
     )
     (tmp_path / 'mars.html').write_text(render_book(
         slug='mars', draft=sample_draft(), visual=sample_visual(),
-        translations=TranslationSet(translations=[]),
     ))
     update_index(tmp_path, 'mars.html')
     assert index_order(tmp_path) == ['mars.html', 'older.html']
@@ -146,6 +127,34 @@ def test_partial_index_preserves_remote_books_and_recency(tmp_path: Path) -> Non
     assert not (tmp_path / 'older.html').exists()
     update_index(tmp_path, 'older.html')
     assert index_order(tmp_path) == ['mars.html', 'older.html']
+
+
+def test_greatest_hits_survive_catalog_regeneration(tmp_path: Path) -> None:
+    import json
+    from bookmaker.repository import index_order, update_index
+
+    (tmp_path / '.deploy').mkdir()
+    (tmp_path / '.deploy/catalog.json').write_text(json.dumps({
+        'moon-base-linus.html': {'title': 'Moon Base', 'tokens': ['Moon', 'Base']},
+        'other.html': {'title': 'Other Moon', 'tokens': ['Other', 'Moon']},
+    }))
+    (tmp_path / 'index.html').write_text(
+        '<html><body><ol class="book-list">'
+        '<li><a href="other.html">Other Moon</a></li>'
+        '<li><a href="moon-base-linus.html">Moon Base</a></li>'
+        '</ol></body></html>'
+    )
+    update_index(tmp_path, 'other.html')
+    first = (tmp_path / 'index.html').read_text()
+    update_index(tmp_path, 'other.html')
+    assert (tmp_path / 'index.html').read_text() == first
+    assert index_order(tmp_path) == ['other.html', 'moon-base-linus.html']
+    assert first.count('data-greatest-hit="true"') == 1
+    assert first.count('data-greatest-hit="false"') == 1
+    assert first.count('aria-label="Greatest hit"') == 1
+    assert first.count('id="greatest-hits-toggle"') == 1
+    assert first.count('<script src="book.js"></script>') == 1
+    assert 'New words (1)' in first
 
 
 def test_missing_catalog_data_refuses_to_drop_book(tmp_path: Path) -> None:

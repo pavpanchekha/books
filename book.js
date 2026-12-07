@@ -1,63 +1,24 @@
 (() => {
+  const hitsToggle = document.getElementById('greatest-hits-toggle');
+  if (hitsToggle) {
+    hitsToggle.hidden = false;
+    hitsToggle.addEventListener('click', () => {
+      const active = hitsToggle.getAttribute('aria-pressed') !== 'true';
+      hitsToggle.setAttribute('aria-pressed', String(active));
+      document.querySelectorAll('.book-list > li').forEach(item => {
+        item.hidden = active && item.dataset.greatestHit !== 'true';
+      });
+    });
+  }
+  if (!document.querySelector('.book')) return;
   const pages = [...document.querySelectorAll('.page')];
   const dots = document.querySelector('.dots');
   const book = document.querySelector('.book');
   const prev = document.getElementById('prev');
   const next = document.getElementById('next');
   const fullscreenButton = document.getElementById('fullscreen');
-  const chineseToggle = document.getElementById('chinese-toggle');
-  const translations = JSON.parse(book.dataset.translations || '{}');
   const swipeThreshold = Number(book.dataset.swipeThreshold || 110);
   let current = 0;
-
-  function setChineseMode(enabled) {
-    book.classList.toggle('chinese-mode', enabled);
-    chineseToggle.setAttribute('aria-pressed', String(enabled));
-    chineseToggle.setAttribute('aria-label', enabled ? 'Disable Chinese word translations' : 'Enable Chinese word translations');
-    chineseToggle.title = enabled ? 'Disable Chinese word translations' : 'Enable Chinese word translations';
-    document.querySelectorAll('.word').forEach(word => {
-      word.disabled = !enabled;
-      if (!enabled) word.classList.remove('translated');
-    });
-  }
-
-  function prepareChineseWords() {
-    document.querySelectorAll('.copy h1, .copy .story, .copy .subtitle').forEach(container => {
-      const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
-      const textNodes = [];
-      let node;
-      while ((node = walker.nextNode())) textNodes.push(node);
-      textNodes.forEach(textNode => {
-        const fragment = document.createDocumentFragment();
-        const text = textNode.nodeValue;
-        const wordPattern = /[A-Za-z]+(?:'[A-Za-z]+)?/g;
-        let lastIndex = 0;
-        let match;
-        while ((match = wordPattern.exec(text))) {
-          fragment.append(text.slice(lastIndex, match.index));
-          const wordText = match[0];
-          const word = document.createElement('button');
-          word.type = 'button';
-          word.className = 'word';
-          word.textContent = wordText;
-          word.disabled = true;
-          word.setAttribute('aria-label', `Show Chinese translation for ${wordText}`);
-          const translation = document.createElement('span');
-          translation.className = 'translation';
-          translation.textContent = ` (${translations[wordText.toLowerCase()] || wordText})`;
-          translation.setAttribute('aria-hidden', 'true');
-          word.addEventListener('click', () => {
-            const translated = word.classList.toggle('translated');
-            translation.setAttribute('aria-hidden', String(!translated));
-          });
-          fragment.append(word, translation);
-          lastIndex = wordPattern.lastIndex;
-        }
-        fragment.append(text.slice(lastIndex));
-        textNode.replaceWith(fragment);
-      });
-    });
-  }
 
   function showPage(index) {
     current = Math.max(0, Math.min(index, pages.length - 1));
@@ -85,9 +46,7 @@
     dots.append(dot);
   });
 
-  prepareChineseWords();
   showPage(0);
-  chineseToggle.addEventListener('click', () => setChineseMode(chineseToggle.getAttribute('aria-pressed') !== 'true'));
   prev.addEventListener('click', () => showPage(current - 1));
   next.addEventListener('click', () => showPage(current + 1));
   document.addEventListener('keydown', event => {

@@ -90,24 +90,23 @@ adults and no other children.
   Never force-add these files, `.deploy/`, or credentials. See `README.md`.
 - Always deploy with `make` after every change.
 - Every book imports the shared `book.css` and `book.js` files. Keep the
-  common layout, responsive rules, navigation, fullscreen controls, and
-  Chinese-word mode in those shared files.
+  common layout, responsive rules, navigation, and fullscreen controls in
+  those shared files.
 - Keep book-specific colors, font-size adjustments, and page copy
-  backgrounds in CSS custom properties on the book or page elements. Keep
-  each book's translation map in its `data-translations` attribute.
+  backgrounds in CSS custom properties on the book or page elements.
 - `index.html` lists every book from most recent to least recent. A shared
   asset change does not make every book newer; preserve the books' content
   recency order when updating the index.
 - For index word counts, count only visible English reading text: include
   the cover title and all `.story` text, but exclude `.subtitle` text,
-  controls, accessibility labels, SVG art, and Chinese translations.
+  controls, accessibility labels, and SVG art.
   Count punctuation-free English word tokens; contractions count as one
   word.
 - Under every book title in `index.html`, include a "New words" block.
   Compute it by comparing that book's visible English reading tokens
   (cover title plus `.story` text) case-insensitively with the tokens in
   all older books listed below it. Exclude subtitles, controls,
-  accessibility labels, SVG art, and Chinese translations. Keep
+  accessibility labels and SVG art. Keep
   contractions as one token, list each new word once, and preserve its
   first-appearance order in the book. When adding or changing a book,
   recompute its block and the blocks for newer books above it.

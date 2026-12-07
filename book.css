@@ -6,7 +6,6 @@
   --accent: #35a66f;
   --subtitle: #ef765b;
   --active-dot: #ef765b;
-  --translation-color: #2d73c8;
   --focus-color: #ffd568;
   --button-shadow: rgba(53, 166, 111, .28);
   --dot-color: rgba(53, 166, 111, .3);
@@ -186,38 +185,6 @@ h1 {
   outline: 5px solid var(--focus-color);
   outline-offset: 3px;
 }
-.chinese-toggle[aria-pressed="true"] {
-  background: var(--translation-color);
-  box-shadow: 0 8px 18px rgba(45, 115, 200, .3);
-}
-.word {
-  display: inline;
-  appearance: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: inherit;
-  line-height: inherit;
-  letter-spacing: inherit;
-  vertical-align: baseline;
-  cursor: default;
-  -webkit-tap-highlight-color: transparent;
-}
-.book.chinese-mode .word { cursor: pointer; }
-.word:focus-visible { outline: 4px solid var(--focus-color); outline-offset: 2px; border-radius: 5px; }
-.word:disabled { opacity: 1; color: inherit; }
-.translation {
-  display: none;
-  color: var(--translation-color);
-  font-size: .62em;
-  font-weight: 800;
-  white-space: nowrap;
-}
-.word.translated + .translation { display: inline; }
-
 .book:fullscreen, .book:-webkit-full-screen {
   width: 100vw;
   height: 100vh;
@@ -232,4 +199,24 @@ h1 {
   .book { width: 100%; max-height: none; border-radius: 0; box-shadow: none; }
   .page { position: relative; opacity: 1; transform: none; pointer-events: auto; page-break-after: always; }
   .controls, .top-controls, .index-link { display: none; }
+}
+
+.hit-star { color: #996000; }
+#greatest-hits-toggle {
+  margin: 0 0 24px;
+  padding: 12px 18px;
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#greatest-hits-toggle[aria-pressed="true"] { background: var(--accent); color: white; }
+#greatest-hits-toggle:focus-visible { outline: 4px solid var(--accent); outline-offset: 4px; }
+.book-list > li[hidden] { display: none; }
+@media (max-width: 600px) {
+  .book-list a { flex-wrap: wrap; gap: 4px; }
 }

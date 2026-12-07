@@ -7,7 +7,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Iterable
 
-from .models import BookDraft, TranslationSet, VisualPlan
+from .models import BookDraft, VisualPlan
 
 WORD_RE = re.compile(r"[A-Za-z]+(?:'[A-Za-z]+)?")
 
@@ -146,13 +146,7 @@ def render_book(
     slug: str,
     draft: BookDraft,
     visual: VisualPlan,
-    translations: TranslationSet,
 ) -> str:
-    translation_map = {item.word.lower(): item.chinese for item in translations.translations}
-    translation_json = html.escape(
-        json.dumps(translation_map, ensure_ascii=False, sort_keys=True, separators=(",", ":")),
-        quote=True,
-    )
     p = visual.palette
     body_style = (
         f"--body-background: {p.body_background}; --ink: {p.ink}; --paper: {p.paper}; "
@@ -199,13 +193,12 @@ Visual bible:
 -->
 <body style="{body_style}">
   <main class="book-shell">
-    <section class="book" data-translations="{translation_json}" data-swipe-threshold="110" aria-label="{html.escape(draft.title)}, a seven-page picture book">
+    <section class="book" data-swipe-threshold="110" aria-label="{html.escape(draft.title)}, a seven-page picture book">
       <a class="index-link" href="index.html" aria-label="Back to book index">← Index</a>
 
 {chr(10).join(pages)}
 
       <div class="top-controls" aria-label="Book options">
-        <button id="chinese-toggle" class="chinese-toggle" type="button" aria-pressed="false" aria-label="Enable Chinese word translations" title="Enable Chinese word translations">中</button>
         <button id="fullscreen" type="button" aria-label="Enter full screen" title="Enter full screen">⛶</button>
       </div>
       <div class="controls" aria-label="Page controls">
@@ -240,6 +233,7 @@ def update_index(root: Path, newest_filename: str, *, local_filenames: set[str] 
             raise ValueError(f"Missing catalog data for {filename}; run make sync-catalog")
 
     older: set[str] = set()
+    greatest_hits = json.loads(Path(__file__).with_name("greatest-hits.json").read_text())
     rendered_reversed: list[str] = []
     for filename, title, tokens in reversed(books):
         seen: set[str] = set()
@@ -251,9 +245,11 @@ def update_index(root: Path, newest_filename: str, *, local_filenames: set[str] 
                 seen.add(key)
         slug = filename.removesuffix(".html")
         items = "".join(f"<li>{html.escape(word)}</li>" for word in new_words)
+        hit = filename in greatest_hits
+        star = '<span class="hit-star" aria-label="Greatest hit">★</span> ' if hit else ''
         rendered_reversed.append(
-            f'''        <li>
-          <a href="{html.escape(filename)}"><span>{html.escape(title)}</span><span class="book-count">{len(tokens)} English words</span></a>
+            f'''        <li data-greatest-hit="{str(hit).lower()}">
+          <a href="{html.escape(filename)}"><span>{star}{html.escape(title)}</span><span class="book-count">{len(tokens)} English words</span></a>
           <section class="book-new-words" aria-labelledby="{slug}-new-words"><h3 id="{slug}-new-words">New words ({len(new_words)})</h3><ul class="book-new-word-list">{items}</ul></section>
         </li>'''
         )
@@ -270,6 +266,10 @@ def update_index(root: Path, newest_filename: str, *, local_filenames: set[str] 
     )
     if count != 1:
         raise ValueError("Could not replace index book list")
+    if 'id="greatest-hits-toggle"' not in updated:
+        updated = updated.replace('<ol class="book-list">', '<button id="greatest-hits-toggle" type="button" aria-pressed="false" hidden>★ Greatest hits only</button>\n      <ol class="book-list">', 1)
+    if '<script src="book.js"></script>' not in updated:
+        updated = updated.replace('</body>', '<script src="book.js"></script>\n</body>')
     index_path.write_text(updated)
 
 

@@ -102,13 +102,3 @@ class ImageReviewReport(BaseModel):
         if sorted(page.page_number for page in value) != list(range(1, 8)):
             raise ValueError("review must contain each page exactly once")
         return sorted(value, key=lambda page: page.page_number)
-
-
-class Translation(BaseModel):
-    word: str
-    chinese: str
-
-
-class TranslationSet(BaseModel):
-    translations: list[Translation]
-
